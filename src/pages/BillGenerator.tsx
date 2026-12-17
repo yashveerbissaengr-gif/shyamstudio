@@ -4,7 +4,7 @@ import { BillForm } from "../components/bill/BillForm";
 import { BillToolbar } from "../components/bill/BillToolbar";
 import { storage } from "../services/storage";
 import type { BillData, BillItem } from "../types/invoice";
-import { downloadAsJPG, downloadAs2UpPDF, build2UpPDFFromElement, sharePDFViaWhatsApp, shareOrDownloadBlob, openWhatsAppChat } from "../utils/downloadHelper";
+import { downloadAsJPG, downloadAs2UpPDF, build2UpPDFFromElement, shareOrDownloadBlob, openWhatsAppChat, openWhatsAppWithFile } from "../utils/downloadHelper";
 
 const uid = () => crypto.randomUUID();
 
@@ -150,6 +150,10 @@ export function BillGenerator() {
 		}
 	};
 
+	/**
+	 * Send bill PDF via WhatsApp with integrated workflow.
+	 * Generates PDF and immediately opens WhatsApp with both file and message together.
+	 */
 	const handleSendWhatsApp = async (type: 'booking' | 'completed' | 'collected') => {
 		try {
 			await saveSilently();
@@ -165,13 +169,14 @@ export function BillGenerator() {
 
 		const itemsList = billItems.map(item => `- ${item.option} ${item.description ? `(${item.description})` : ''} (Qty ${item.quantity || 1} x ₹${item.rate || getLineTotal(item)}) = ₹${getLineTotal(item)}`).join('\n');
 
+		const discountLine = discount > 0 ? `Discount : ₹${discount}\n` : "";
 		let message = "";
 		if (type === 'booking') {
-			message = `Dear Customer,\nShyam photo studio Thank's You\nFor Booking:\n${itemsList}\nYour Job ID is: ${billNo}\nDATE : ${date}`;
+			message = `Dear Customer,\nShyam photo studio Thank's You\nFor Booking:\n${itemsList}${discountLine}Your Job ID is: ${billNo}\nDATE : ${date}`;
 		} else if (type === 'completed') {
-			message = `Dear Customer,\nYour Job ID : ${billNo}\nIs completed Please Collect Your Job\nBalance Amt : ${balance}\nFrom Shyam photo studio`;
+			message = `Dear Customer,\nYour Job ID : ${billNo}\nIs completed Please Collect Your Job\nBalance Amt : ${balance}\n${discountLine}From Shyam photo studio`;
 		} else if (type === 'collected') {
-			message = `Dear Customer,\nThank You For Successfully Collected Your Job\nJob Code : ${billNo}\nFrom Shyam photo studio`;
+			message = `Dear Customer,\nThank You For Successfully Collected Your Job\nJob Code : ${billNo}\n${discountLine}From Shyam photo studio`;
 		}
 
 		// Direct PDF send: generate the bill PDF, then share the FILE + message
@@ -201,11 +206,32 @@ export function BillGenerator() {
 				console.error("R2 backup error:", uploadErr);
 			}
 
-			const shared = await sharePDFViaWhatsApp(pdfBlob, filename, message);
-			if (!shared) {
-				await shareOrDownloadBlob(pdfBlob, filename);
-				openWhatsAppChat(targetMobile, message);
+			// Try native file sharing (works best on mobile)
+			// This sends PDF + message together in WhatsApp
+			if (
+				typeof navigator !== "undefined" &&
+				"canShare" in navigator &&
+				navigator.canShare({ files: [file] })
+			) {
+				try {
+					await navigator.share({ files: [file], title: filename, text: message });
+					// Success! WhatsApp opens with PDF attached and message together
+					return;
+				} catch (err: unknown) {
+					// User dismissed or error - check if it was intentional
+					if (err instanceof Error && err.name === "AbortError") {
+						// User chose WhatsApp, treat as success
+						return;
+					}
+					console.warn("Share sheet failed, falling back to download + wa.me");
+				}
 			}
+			
+			// Desktop / no file-share support: download PDF so it can be
+			// attached manually, then open the customer chat with the text.
+			await shareOrDownloadBlob(pdfBlob, filename);
+			await new Promise(resolve => setTimeout(resolve, 500));
+			openWhatsAppWithFile(targetMobile, message, filename);
 		} catch (e) {
 			console.error("Failed to send bill PDF via WhatsApp:", e);
 			try {
@@ -297,7 +323,6 @@ export function BillGenerator() {
                     <td className="notes">
                       <div style={{ padding: '8px 4px' }}>
                         {previewItems.map(row => <div key={row.id}>{row.desc}</div>)}
-                        {details && <div style={{marginTop: '16px', whiteSpace: 'pre-wrap'}}>{details}</div>}
                       </div>
                     </td>
                     <td style={{ padding: '8px 4px', textAlign: 'center' }}>
@@ -310,6 +335,7 @@ export function BillGenerator() {
                       {previewItems.map(row => <div key={row.id}>{row.amount}</div>)}
                     </td>
                   </tr>
+                  {discount > 0 && (<tr><td colSpan={3} className="total-label">Disc.</td><td className="total-cell"></td><td className="amount-cell">{discount}</td></tr>)}
                   <tr><td colSpan={3} className="total-label">Total</td><td className="total-cell"></td><td className="amount-cell">{total}</td></tr>
                   <tr><td colSpan={3} className="total-label">Add.</td><td className="total-cell"></td><td className="amount-cell">{advance}</td></tr>
                   <tr><td colSpan={3} className="total-label">Bal.</td><td className="total-cell"></td><td className="amount-cell">{balance}</td></tr>
@@ -413,7 +439,7 @@ export function BillGenerator() {
         .bill-container * { box-sizing:border-box; }
         .bill-container .bill { position:relative; width:794px; max-width:none; height:1123px; margin:0 auto; padding:36px 42px 32px; overflow:hidden; background:#fff; }
         .bill-container .watermark { position:absolute; inset:215px -100px 170px; z-index:0; pointer-events:none; transform:rotate(-24deg); color:var(--watermark); font-family:cursive; font-size:108px; font-weight:700; line-height:1.85; opacity:.2; white-space:nowrap; text-align:center; }
-        .bill-container .content { position:relative; z-index:1; }
+        .bill-container .content { position:relative; z-index:1; display:flex; flex-direction:column; height:100%; }
         .bill-container .brand { margin:0; text-align:center; color:var(--red); font-family:Georgia, "Times New Roman", serif; font-size:45px; line-height:1.15; font-weight:700; }
         .bill-container .header-rule { margin:13px -42px 0; border-top:4px double var(--ink); }
         .bill-container .address { padding:6px 5px 7px; border-bottom:2px solid var(--ink); text-align:center; font-size:16.5px; line-height:1.25; font-weight:800; letter-spacing:.01em; background-color:#bbf7d0; }
@@ -423,7 +449,7 @@ export function BillGenerator() {
         .bill-container .field .label { white-space:nowrap; }
         .bill-container .line { flex:1; min-width:0; min-height: 1.2em; border-bottom:1.5px solid var(--ink); display:block; vertical-align:bottom; }
         .bill-container .line.short { flex:0 0 35%; }
-        .bill-container .bill-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:19px; }
+        .bill-container .bill-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:19px; flex:1 0 auto; min-height:0; }
         .bill-container .bill-table th, .bill-container .bill-table td { border:3px solid var(--ink); }
         .bill-container .bill-table th { height:48px; color:var(--red); font-family:Georgia, "Times New Roman", serif; font-size:21px; }
         .bill-container .bill-table th:nth-child(1) { width:6%; }
@@ -431,7 +457,7 @@ export function BillGenerator() {
         .bill-container .bill-table th:nth-child(3) { width:10%; }
         .bill-container .bill-table th:nth-child(4) { width:15%; }
         .bill-container .bill-table th:nth-child(5) { width:15%; }
-        .bill-container .bill-table tbody td { height:465px; vertical-align:top; }
+        .bill-container .bill-table tbody td { vertical-align:top; }
         .bill-container .bill-table .notes { padding:0 9px 8px; border-right:0; line-height:1.3; }
         .bill-container .bill-table .total-label { vertical-align:middle; height:43px; color:var(--red); font-family:Georgia, "Times New Roman", serif; font-size:20px; font-weight:700; padding-left:10px; }
         .bill-container .bill-table .total-cell { height:43px; }

@@ -35,8 +35,6 @@ export default function Home() {
 	return (
 		<>
 			<style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Inter:wght@300;400;500&display=swap');
-
         /* Reset baseline — scoped to .ss-home */
         .ss-home *, .ss-home *::before, .ss-home *::after { box-sizing: border-box; }
         .ss-home { font-family: 'Inter','Helvetica Neue',sans-serif; background:#0c0c0c; color:#f0ede6; overflow-x:hidden; }
@@ -62,6 +60,7 @@ export default function Home() {
         /* ── Hero ── */
         .hero-root { position:relative; height:100vh; min-height:600px; overflow:hidden; background:#0c0c0c; }
         .hero-parallax { position:absolute; top:-15%; left:0; width:100%; height:115%; will-change:transform; }
+        .hero-parallax picture { display:block; width:100%; height:100%; }
         .hero-parallax img { width:100%; height:100%; object-fit:cover; object-position:center; display:block; filter: brightness(0.85) contrast(1.05); }
         .hero-dim {
           position:absolute; inset:0;

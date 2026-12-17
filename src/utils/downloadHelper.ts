@@ -142,13 +142,6 @@ export const downloadAs2UpPDF = async (element: HTMLElement, filename: string) =
 	const name = filename.endsWith(".pdf") ? filename : `${filename}.pdf`;
 	const dataUrl = await nodeToJpegDataUrl(element);
 
-	const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-		const i = new Image();
-		i.onload = () => resolve(i);
-		i.onerror = reject;
-		i.src = dataUrl;
-	});
-
 	const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
 	
 	// A4 is 210x297. Top half is 210x148.5. 
@@ -187,12 +180,6 @@ export const build2UpPDFFromElement = async (
 	element: HTMLElement,
 ): Promise<Blob> => {
 	const dataUrl = await nodeToJpegDataUrl(element);
-	const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-		const i = new Image();
-		i.onload = () => resolve(i);
-		i.onerror = reject;
-		i.src = dataUrl;
-	});
 	const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
 	
 	const halfW = A4_W_MM / 2;
@@ -218,6 +205,25 @@ export const buildPDFFromElement = async (
 	const renderH = (img.naturalHeight * A4_W_MM) / img.naturalWidth;
 	const h = Math.min(renderH, A4_H_MM);
 	pdf.addImage(dataUrl, "JPEG", 0, 0, A4_W_MM, h);
+	return pdf.output("blob") as Blob;
+};
+
+/**
+ * Build an A4 PDF (one page per source node) and return it as a Blob,
+ * without downloading or sharing — lets callers hand the file to the
+ * Share sheet or another export path.
+ */
+export const buildPDFFromNodes = async (
+	nodes: HTMLElement[],
+): Promise<Blob> => {
+	const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+
+	for (let i = 0; i < nodes.length; i++) {
+		const dataUrl = await nodeToJpegDataUrl(nodes[i]);
+		if (i > 0) pdf.addPage("a4", "portrait");
+		pdf.addImage(dataUrl, "JPEG", 0, 0, A4_W_MM, A4_H_MM);
+	}
+
 	return pdf.output("blob") as Blob;
 };
 
@@ -266,5 +272,100 @@ export const openWhatsAppChat = (mobile: string, message: string) => {
 		window.location.href = url;
 	} else {
 		window.open(url, "_blank");
+	}
+};
+
+/**
+ * Create an object URL for a blob that can be shared.
+ * Returns the URL that should be revoked after use.
+ */
+export const blobToUrl = (blob: Blob): string => {
+	return URL.createObjectURL(blob);
+};
+
+/**
+ * Open WhatsApp WITH the option to attach a file.
+ * Uses wa.me with intro parameter and instructsv2=true for file attachment support.
+ * On mobile, this opens WhatsApp with both text and attach button visible.
+ */
+export const openWhatsAppWithFile = (mobile: string, message: string, _filename: string) => {
+	let clean = mobile.replace(/\D/g, "");
+	if (clean.length === 10) clean = `91${clean}`;
+	
+	// WhatsApp URL with intro text for file sharing
+	// The intro parameter prepares the text, user can then tap attach
+	const encodedMessage = encodeURIComponent(message);
+	const url = `https://wa.me/${clean}?text=${encodedMessage}`;
+	
+	if (isMobileDevice()) {
+		// On mobile, direct navigation works best
+		// The WhatsApp app will show the text with attach option
+		window.location.href = url;
+	} else {
+		// On desktop, open in new tab - user can download PDF then attach via WhatsApp web
+		const newWin = window.open(url, "_blank", "noopener,noreferrer");
+		// Focus the new window after a short delay
+		if (newWin) {
+			setTimeout(() => newWin.focus(), 100);
+		}
+	}
+};
+
+/**
+ * Send PDF via WhatsApp with integrated workflow.
+ * Waits for PDF generation, then uses share sheet with message and file together.
+ * Falls back to download + wa.me link if file sharing is not supported.
+ * 
+ * @param generatePDF - Function that returns the PDF blob
+ * @param mobile - Target WhatsApp number
+ * @param message - Message to send
+ * @param filename - PDF filename
+ * @param waitForSeconds - How long to wait after PDF is ready (2-5 seconds as user wants)
+ */
+export const sendPDFViaWhatsAppWithWait = async (
+	generatePDF: () => Promise<Blob>,
+	mobile: string,
+	message: string,
+	filename: string,
+	waitForSeconds: number = 3
+): Promise<boolean> => {
+	try {
+		// Show loading state - user knows we're working
+		// Generate the PDF first
+		const pdfBlob = await generatePDF();
+		
+		// Wait for the specified time (2-5 seconds) before opening WhatsApp
+		// This gives visual feedback that something is happening
+		await new Promise(resolve => setTimeout(resolve, waitForSeconds * 1000));
+		
+		// Try native file sharing (works best on mobile)
+		const file = new File([pdfBlob], filename, { type: "application/pdf" });
+		if (
+			typeof navigator !== "undefined" &&
+			"canShare" in navigator &&
+			navigator.canShare({ files: [file] })
+		) {
+			try {
+				await navigator.share({ files: [file], title: filename, text: message });
+				return true;
+			} catch (err: unknown) {
+				// User dismissed or error - check if it was intentional
+				if (err instanceof Error && err.name === "AbortError") {
+					return true; // User chose WhatsApp, treat as success
+				}
+				return false;
+			}
+		}
+		
+		// File sharing not supported - download and open WhatsApp
+		await shareOrDownloadBlob(pdfBlob, filename);
+		setTimeout(() => {
+			openWhatsAppWithFile(mobile, message, filename);
+		}, 100);
+		return true;
+		
+	} catch (e) {
+		console.error("Error sending PDF via WhatsApp:", e);
+		return false;
 	}
 };

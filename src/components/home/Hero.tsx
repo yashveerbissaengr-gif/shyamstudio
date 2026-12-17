@@ -25,7 +25,18 @@ export function Hero() {
 		<section style={{ position: "relative" }}>
 			<div className="hero-root">
 				<div className="hero-parallax" ref={heroImgRef}>
-					<img src="/hero-bg.png" alt="Shyam Photo Studio" loading="eager" />
+					<picture>
+						<source type="image/webp" srcSet="/hero-bg.webp" />
+						<img
+							src="/hero-bg.png"
+							alt="Shyam Photo Studio"
+							loading="eager"
+							fetchPriority="high"
+							decoding="async"
+							width={1717}
+							height={916}
+						/>
+					</picture>
 				</div>
 				<div className="hero-dim" />
 

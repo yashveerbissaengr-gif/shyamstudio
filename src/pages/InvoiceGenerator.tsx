@@ -7,7 +7,7 @@ import { InvoicePage3 } from "../components/invoice/InvoicePage3";
 import { InvoiceToolbar } from "../components/invoice/InvoiceToolbar";
 import { storage } from "../services/storage";
 import type { PaymentMethod, Row, ScheduleRow } from "../types/invoice";
-import { downloadMultiPagePDFFromNodes, shareOrDownloadBlob, buildPDFFromNodes, sharePDFViaWhatsApp, openWhatsAppChat } from "../utils/downloadHelper";
+import { downloadMultiPagePDFFromNodes, shareOrDownloadBlob, buildPDFFromNodes, openWhatsAppChat, openWhatsAppWithFile } from "../utils/downloadHelper";
 
 const uid = () => Math.random().toString(36).substring(2, 9);
 
@@ -220,6 +220,10 @@ export function InvoiceGenerator() {
 		}
 	};
 
+	/**
+	 * Send invoice PDF via WhatsApp with integrated workflow.
+	 * Generates PDF and immediately opens WhatsApp with both file and message together.
+	 */
 	const handleSendWhatsApp = async (type: 'booking' | 'completed' | 'collected') => {
 		try {
 			await autoSave();
@@ -259,13 +263,34 @@ export function InvoiceGenerator() {
 			const pages = Array.from(el.querySelectorAll<HTMLElement>(".a4-page"));
 			if (pages.length === 0) throw new Error("No pages found");
 			const pdfBlob = await buildPDFFromNodes(pages);
-			const shared = await sharePDFViaWhatsApp(pdfBlob, filename, message);
-			if (!shared) {
-				// Desktop / no file-share support: download PDF so it can be
-				// attached manually, then open the customer chat with the text.
-				await shareOrDownloadBlob(pdfBlob, filename);
-				openWhatsAppChat(targetMobile, message);
+			
+			// Try native file sharing (works best on mobile)
+			// This sends PDF + message together in WhatsApp
+			const file = new File([pdfBlob], filename, { type: "application/pdf" });
+			if (
+				typeof navigator !== "undefined" &&
+				"canShare" in navigator &&
+				navigator.canShare({ files: [file] })
+			) {
+				try {
+					await navigator.share({ files: [file], title: filename, text: message });
+					// Success! WhatsApp opens with PDF attached and message together
+					return;
+				} catch (err: unknown) {
+					// User dismissed or error - check if it was intentional
+					if (err instanceof Error && err.name === "AbortError") {
+						// User chose WhatsApp, treat as success
+						return;
+					}
+					console.warn("Share sheet failed, falling back to download + wa.me");
+				}
 			}
+			
+			// Desktop / no file-share support: download PDF so it can be
+			// attached manually, then open the customer chat with the text.
+			await shareOrDownloadBlob(pdfBlob, filename);
+			await new Promise(resolve => setTimeout(resolve, 500));
+			openWhatsAppWithFile(targetMobile, message, filename);
 		} catch (e) {
 			console.error("Failed to send invoice PDF via WhatsApp:", e);
 			try {

@@ -396,6 +396,7 @@ export function Dashboard() {
 									<thead>
 										<tr className="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500 font-semibold">
 											<th className="p-4 px-6">Document Name</th>
+											<th className="p-4 px-6">Details</th>
 											<th className="p-4 px-6">Date Uploaded</th>
 											<th className="p-4 px-6">Storage & Size</th>
 											<th className="p-4 px-6 text-right">Action</th>
@@ -450,6 +451,9 @@ export function Dashboard() {
 															</span>
 														</div>
 													</div>
+												</td>
+												<td className="p-4 px-6 text-sm text-slate-600 max-w-xs truncate" title={file.details}>
+													{file.details || "-"}
 												</td>
 												<td className="p-4 px-6 text-sm text-slate-600">
 													{new Date(file.date).toLocaleString(undefined, {
