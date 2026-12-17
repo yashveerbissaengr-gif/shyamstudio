@@ -194,18 +194,6 @@ export function BillGenerator() {
 			const pdfBlob = await build2UpPDFFromElement(el);
 			const file = new File([pdfBlob], filename, { type: "application/pdf" });
 
-			// Backup to R2 (fire-and-forget)
-			try {
-				const formData = new FormData();
-				formData.append("file", file);
-				formData.append("filename", `bill_${billNo}_${Date.now()}.pdf`);
-				fetch("/api/upload", { method: "POST", body: formData })
-					.then((res) => console.log("R2 backup initiated", res.status))
-					.catch((err) => console.error("R2 backup failed", err));
-			} catch (uploadErr) {
-				console.error("R2 backup error:", uploadErr);
-			}
-
 			// Try native file sharing (works best on mobile)
 			// This sends PDF + message together in WhatsApp
 			if (
