@@ -453,30 +453,33 @@ export function InvoiceGenerator() {
 				<div className="inv-mobile-dock-grid">
 					<button
 						className="inv-mobile-dock-btn"
-						style={{ background: "#25D366", color: "#fff" }}
+						style={{ background: downloading ? "#6b7280" : "#25D366", color: "#fff" }}
 						onClick={() => handleSendWhatsApp("booking")}
 						title="Send invoice PDF via WhatsApp"
+						disabled={downloading}
 					>
-						<span style={{ fontSize: "18px" }}>💬</span>
-						<span>WA: Booked</span>
+						<span style={{ fontSize: "18px" }}>{downloading ? "⏳" : "💬"}</span>
+						<span>{downloading ? "Preparing…" : "WA: Booked"}</span>
 					</button>
 					<button
 						className="inv-mobile-dock-btn"
-						style={{ background: "#128C7E", color: "#fff" }}
+						style={{ background: downloading ? "#6b7280" : "#128C7E", color: "#fff" }}
 						onClick={() => handleSendWhatsApp("completed")}
 						title="Send invoice PDF via WhatsApp"
+						disabled={downloading}
 					>
-						<span style={{ fontSize: "18px" }}>💬</span>
-						<span>WA: Ready</span>
+						<span style={{ fontSize: "18px" }}>{downloading ? "⏳" : "💬"}</span>
+						<span>{downloading ? "Preparing…" : "WA: Ready"}</span>
 					</button>
 					<button
 						className="inv-mobile-dock-btn"
-						style={{ background: "#075E54", color: "#fff" }}
+						style={{ background: downloading ? "#6b7280" : "#075E54", color: "#fff" }}
 						onClick={() => handleSendWhatsApp("collected")}
 						title="Send invoice PDF via WhatsApp"
+						disabled={downloading}
 					>
-						<span style={{ fontSize: "18px" }}>💬</span>
-						<span>WA: Collected</span>
+						<span style={{ fontSize: "18px" }}>{downloading ? "⏳" : "💬"}</span>
+						<span>{downloading ? "Preparing…" : "WA: Collected"}</span>
 					</button>
 				</div>
 			</div>

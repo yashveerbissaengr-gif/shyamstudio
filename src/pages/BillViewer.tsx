@@ -318,16 +318,23 @@ export function BillViewer() {
         .bill-wa-btn { background:#16a34a !important; color:#fff !important; }
         .bill-wa-btn:hover { background:#15803d !important; }
         .bill-status-bar {
-          display: flex; align-items: center; gap: 8px; padding: 8px 16px;
+          display: flex; align-items: center; gap: 6px; padding: 6px 10px;
           background: #111827; color: #fff; flex-shrink: 0; flex-wrap: wrap;
-          border-bottom: 1px solid #374151; font-size: 13px; font-weight: 600;
+          border-bottom: 1px solid #374151; font-size: 12px; font-weight: 600;
         }
-        .bill-status-bar .status-label { margin-right: 4px; color: #d1d5db; }
+        .bill-status-bar .status-label {
+          margin-right: 4px; color: #d1d5db;
+          white-space: nowrap; font-size: 11px; font-weight: 500;
+          overflow: hidden; text-overflow: ellipsis; max-width: 110px;
+        }
         .bill-status-bar .bill-status-btn {
-          border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;
-          font-size: 13px; font-weight: 600; transition: opacity .15s;
+          border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer;
+          font-size: 11px; font-weight: 600; transition: opacity .15s;
+          white-space: nowrap; flex-shrink: 0; overflow: hidden;
+          max-width: 100px; text-overflow: ellipsis;
         }
         .bill-status-bar .bill-status-btn:hover { opacity: 0.9; }
+        .bill-status-bar .bill-status-btn:disabled { opacity: 0.5; cursor: wait; }
         /* Mobile bottom dock — always visible on phones */
         .bill-mobile-dock {
           display:none; position:sticky; bottom:0; z-index:30;
@@ -431,27 +438,30 @@ export function BillViewer() {
 				<span className="status-label">Send PDF via WA:</span>
 				<button
 					className="bill-status-btn"
-					style={{ background: "#f59e0b", color: "#fff" }}
+					style={{ background: downloading ? "#6b7280" : "#f59e0b", color: "#fff" }}
 					onClick={() => handleSendWhatsApp("booking")}
 					title="Send PDF - Booked"
+					disabled={downloading}
 				>
-					📄 Booked
+					{downloading ? "⏳" : "📄"} Booked
 				</button>
 				<button
 					className="bill-status-btn"
-					style={{ background: "#3b82f6", color: "#fff" }}
+					style={{ background: downloading ? "#6b7280" : "#3b82f6", color: "#fff" }}
 					onClick={() => handleSendWhatsApp("ready")}
 					title="Send PDF - Ready"
+					disabled={downloading}
 				>
-					📸 Ready
+					{downloading ? "⏳" : "📸"} Ready
 				</button>
 				<button
 					className="bill-status-btn"
-					style={{ background: "#10b981", color: "#fff" }}
+					style={{ background: downloading ? "#6b7280" : "#10b981", color: "#fff" }}
 					onClick={() => handleSendWhatsApp("collected")}
 					title="Send PDF - Collected"
+					disabled={downloading}
 				>
-					✅ Collected
+					{downloading ? "⏳" : "✅"} Collected
 				</button>
 			</div>
 			<div className="bill-toolbar">
@@ -546,30 +556,33 @@ export function BillViewer() {
 				<div className="bill-mobile-dock-grid">
 					<button
 						className="bill-mobile-dock-btn"
-						style={{ background: "#25D366", color: "#fff" }}
+						style={{ background: downloading ? "#6b7280" : "#25D366", color: "#fff" }}
 						onClick={() => handleSendWhatsApp("booking")}
 						title="Send bill PDF via WhatsApp"
+						disabled={downloading}
 					>
-						<span style={{ fontSize: "18px" }}>💬</span>
-						<span>WA: Booked</span>
+						<span style={{ fontSize: "18px" }}>{downloading ? "⏳" : "💬"}</span>
+						<span>{downloading ? "Preparing…" : "WA: Booked"}</span>
 					</button>
 					<button
 						className="bill-mobile-dock-btn"
-						style={{ background: "#128C7E", color: "#fff" }}
+						style={{ background: downloading ? "#6b7280" : "#128C7E", color: "#fff" }}
 						onClick={() => handleSendWhatsApp("ready")}
 						title="Send bill PDF via WhatsApp"
+						disabled={downloading}
 					>
-						<span style={{ fontSize: "18px" }}>💬</span>
-						<span>WA: Ready</span>
+						<span style={{ fontSize: "18px" }}>{downloading ? "⏳" : "💬"}</span>
+						<span>{downloading ? "Preparing…" : "WA: Ready"}</span>
 					</button>
 					<button
 						className="bill-mobile-dock-btn"
-						style={{ background: "#075E54", color: "#fff" }}
+						style={{ background: downloading ? "#6b7280" : "#075E54", color: "#fff" }}
 						onClick={() => handleSendWhatsApp("collected")}
 						title="Send bill PDF via WhatsApp"
+						disabled={downloading}
 					>
-						<span style={{ fontSize: "18px" }}>💬</span>
-						<span>WA: Collected</span>
+						<span style={{ fontSize: "18px" }}>{downloading ? "⏳" : "💬"}</span>
+						<span>{downloading ? "Preparing…" : "WA: Collected"}</span>
 					</button>
 				</div>
 			</div>
