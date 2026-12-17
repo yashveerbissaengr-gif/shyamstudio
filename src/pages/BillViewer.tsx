@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { storage } from "../services/storage";
 import type { BillData } from "../types/invoice";
 import { downloadAsJPG, downloadAs2UpPDF, build2UpPDFFromElement, shareOrDownloadBlob, openWhatsAppChat } from "../utils/downloadHelper";
+import { backupPdfToStorage } from "../services/firebaseStorage";
 
 export function BillViewer() {
 	const { id } = useParams();
@@ -93,6 +94,10 @@ export function BillViewer() {
 			// Try native file sharing (works best on mobile)
 			// This sends PDF + message together in WhatsApp
 			const file = new File([pdfBlob], filename, { type: "application/pdf" });
+
+			// Back up this PDF to Firebase Storage (non-blocking).
+			void backupPdfToStorage(pdfBlob, filename, "bill", bill.billNo);
+
 			if (
 				typeof navigator !== "undefined" &&
 				"canShare" in navigator &&

@@ -67,6 +67,7 @@ export function Dashboard() {
 			type: d.type,
 			isCloud: true,
 			url: d.url,
+			provider: d.provider || "cloudinary",
 		}));
 
 		const all = [...bills, ...invoices, ...cloudDocs].sort(
@@ -427,7 +428,7 @@ export function Dashboard() {
 																</span>
 																{file.isCloud && (
 																	<span className="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider">
-																		Cloudinary
+																		{file.provider === "firebase" ? "Firebase" : "Cloudinary"}
 																	</span>
 																)}
 																{!file.isCloud && file.status === "CANCELLED" && (

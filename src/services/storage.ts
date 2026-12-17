@@ -14,6 +14,7 @@ export interface CloudDoc {
 	size: string;
 	type: "bill" | "invoice" | "other";
 	uploadedAt: number;
+	provider?: "cloudinary" | "firebase";
 }
 
 export const storage = {

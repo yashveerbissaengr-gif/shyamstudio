@@ -5,6 +5,7 @@ import { BillToolbar } from "../components/bill/BillToolbar";
 import { storage } from "../services/storage";
 import type { BillData, BillItem } from "../types/invoice";
 import { downloadAsJPG, downloadAs2UpPDF, build2UpPDFFromElement, shareOrDownloadBlob, openWhatsAppChat } from "../utils/downloadHelper";
+import { backupPdfToStorage } from "../services/firebaseStorage";
 
 const uid = () => crypto.randomUUID();
 
@@ -193,6 +194,9 @@ export function BillGenerator() {
 		try {
 			const pdfBlob = await build2UpPDFFromElement(el);
 			const file = new File([pdfBlob], filename, { type: "application/pdf" });
+
+			// Back up this PDF to Firebase Storage (non-blocking, so WhatsApp is never delayed).
+			void backupPdfToStorage(pdfBlob, filename, "bill", billNo);
 
 			// Try native file sharing (works best on mobile)
 			// This sends PDF + message together in WhatsApp

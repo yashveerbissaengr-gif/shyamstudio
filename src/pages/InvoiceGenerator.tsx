@@ -8,6 +8,7 @@ import { InvoiceToolbar } from "../components/invoice/InvoiceToolbar";
 import { storage } from "../services/storage";
 import type { PaymentMethod, Row, ScheduleRow } from "../types/invoice";
 import { downloadMultiPagePDFFromNodes, shareOrDownloadBlob, buildPDFFromNodes, openWhatsAppChat } from "../utils/downloadHelper";
+import { backupPdfToStorage } from "../services/firebaseStorage";
 
 const uid = () => Math.random().toString(36).substring(2, 9);
 
@@ -267,6 +268,10 @@ export function InvoiceGenerator() {
 			// Try native file sharing (works best on mobile)
 			// This sends PDF + message together in WhatsApp
 			const file = new File([pdfBlob], filename, { type: "application/pdf" });
+
+			// Back up this PDF to Firebase Storage (non-blocking).
+			void backupPdfToStorage(pdfBlob, filename, "invoice", invoiceNo);
+
 			if (
 				typeof navigator !== "undefined" &&
 				"canShare" in navigator &&
