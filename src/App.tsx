@@ -1,6 +1,6 @@
 import { Suspense, lazy } from "react";
 import { MotionConfig } from "framer-motion";
-import { Route, BrowserRouter as Router, Routes } from "react-router-dom";
+import { Route, BrowserRouter as Router, Routes, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Home from "./pages/Home";
 
@@ -23,9 +23,17 @@ const ToolFallback = () => (
 );
 
 function AppLayout() {
+	const location = useLocation();
+	// Tool pages (bill/invoice/dashboard) have their own dark toolbars;
+	// the marketing Navbar must NOT render on top of them.
+	const isToolPage =
+		location.pathname.startsWith("/bill") ||
+		location.pathname.startsWith("/invoice") ||
+		location.pathname.startsWith("/dashboard");
+
 	return (
 		<div className="min-h-screen bg-ink text-paper font-sans">
-			{true && <Navbar />}
+			{!isToolPage && <Navbar />}
 			<main>
 				<Suspense fallback={<ToolFallback />}>
 					<Routes>

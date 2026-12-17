@@ -2,7 +2,7 @@ import { useRef, useState, useEffect, type CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
 import { storage } from "../services/storage";
 import type { BillData } from "../types/invoice";
-import { downloadAsJPG, downloadAs2UpPDF, build2UpPDFFromElement, shareOrDownloadBlob, openWhatsAppChat, openWhatsAppWithFile } from "../utils/downloadHelper";
+import { downloadAsJPG, downloadAs2UpPDF, build2UpPDFFromElement, shareOrDownloadBlob, openWhatsAppChat } from "../utils/downloadHelper";
 
 export function BillViewer() {
 	const { id } = useParams();
@@ -112,10 +112,10 @@ export function BillViewer() {
 				}
 			}
 			
-			// File sharing not supported - download and open WhatsApp
+			// FALLBACK: download the PDF (so it can be attached) and open the
+			// WhatsApp chat with the message.
 			await shareOrDownloadBlob(pdfBlob, filename);
-			await new Promise(resolve => setTimeout(resolve, 500));
-			openWhatsAppWithFile(targetMobile, message, filename);
+			openWhatsAppChat(targetMobile, message);
 			
 		} catch (e) {
 			console.error("Failed to send bill PDF via WhatsApp:", e);

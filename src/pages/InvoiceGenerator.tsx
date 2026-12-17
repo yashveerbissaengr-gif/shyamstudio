@@ -7,7 +7,7 @@ import { InvoicePage3 } from "../components/invoice/InvoicePage3";
 import { InvoiceToolbar } from "../components/invoice/InvoiceToolbar";
 import { storage } from "../services/storage";
 import type { PaymentMethod, Row, ScheduleRow } from "../types/invoice";
-import { downloadMultiPagePDFFromNodes, shareOrDownloadBlob, buildPDFFromNodes, openWhatsAppChat, openWhatsAppWithFile } from "../utils/downloadHelper";
+import { downloadMultiPagePDFFromNodes, shareOrDownloadBlob, buildPDFFromNodes, openWhatsAppChat } from "../utils/downloadHelper";
 
 const uid = () => Math.random().toString(36).substring(2, 9);
 
@@ -286,11 +286,10 @@ export function InvoiceGenerator() {
 				}
 			}
 			
-			// Desktop / no file-share support: download PDF so it can be
-			// attached manually, then open the customer chat with the text.
+			// FALLBACK: download the PDF (so it can be attached) and open the
+			// WhatsApp chat with the message.
 			await shareOrDownloadBlob(pdfBlob, filename);
-			await new Promise(resolve => setTimeout(resolve, 500));
-			openWhatsAppWithFile(targetMobile, message, filename);
+			openWhatsAppChat(targetMobile, message);
 		} catch (e) {
 			console.error("Failed to send invoice PDF via WhatsApp:", e);
 			try {

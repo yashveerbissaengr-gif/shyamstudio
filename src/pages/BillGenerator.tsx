@@ -4,7 +4,7 @@ import { BillForm } from "../components/bill/BillForm";
 import { BillToolbar } from "../components/bill/BillToolbar";
 import { storage } from "../services/storage";
 import type { BillData, BillItem } from "../types/invoice";
-import { downloadAsJPG, downloadAs2UpPDF, build2UpPDFFromElement, shareOrDownloadBlob, openWhatsAppChat, openWhatsAppWithFile } from "../utils/downloadHelper";
+import { downloadAsJPG, downloadAs2UpPDF, build2UpPDFFromElement, shareOrDownloadBlob, openWhatsAppChat } from "../utils/downloadHelper";
 
 const uid = () => crypto.randomUUID();
 
@@ -227,11 +227,10 @@ export function BillGenerator() {
 				}
 			}
 			
-			// Desktop / no file-share support: download PDF so it can be
-			// attached manually, then open the customer chat with the text.
+			// FALLBACK: download the PDF (so it can be attached) and open the
+			// WhatsApp chat with the message.
 			await shareOrDownloadBlob(pdfBlob, filename);
-			await new Promise(resolve => setTimeout(resolve, 500));
-			openWhatsAppWithFile(targetMobile, message, filename);
+			openWhatsAppChat(targetMobile, message);
 		} catch (e) {
 			console.error("Failed to send bill PDF via WhatsApp:", e);
 			try {
